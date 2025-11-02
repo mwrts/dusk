@@ -15,6 +15,6 @@ View your app in AI Studio: https://ai.studio/apps/temp/1
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
+2. Run the app:
    `npm run dev`
+3. Paste your OpenRouter API key into the **OpenRouter API Key** field in the sidebar (requests proxy `https://openrouter.ai/api/v1/chat/completions` with the `google/gemini-2.5-flash-lite` model). The key stays in your browser's local storage.

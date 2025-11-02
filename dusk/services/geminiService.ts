@@ -1,48 +1,57 @@
-import { GoogleGenAI, Type } from "@google/genai";
 import { Flashcard, Quiz, QuestionType } from '../types';
 
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const OPENROUTER_MODEL = 'google/gemini-2.5-flash-lite';
+
+const questionTypeEnum = Object.values(QuestionType);
+
 const studyContentSchema = {
-    type: Type.OBJECT,
+    type: 'object',
     properties: {
         flashcards: {
-            type: Type.ARRAY,
+            type: 'array',
             items: {
-                type: Type.OBJECT,
+                type: 'object',
                 properties: {
-                    front: { type: Type.STRING, description: "The question or term for the front of the flashcard." },
-                    back: { type: Type.STRING, description: "The answer or definition for the back of the flashcard." },
+                    front: { type: 'string', description: 'The question or term for the front of the flashcard.' },
+                    back: { type: 'string', description: 'The answer or definition for the back of the flashcard.' },
                 },
                 required: ['front', 'back'],
-            }
+            },
         },
         quiz: {
-            type: Type.OBJECT,
+            type: 'object',
             properties: {
-                title: { type: Type.STRING, description: "The title of the quiz." },
+                title: { type: 'string', description: 'The title of the quiz.' },
                 questions: {
-                    type: Type.ARRAY,
+                    type: 'array',
                     items: {
-                        type: Type.OBJECT,
+                        type: 'object',
                         properties: {
-                            id: { type: Type.STRING, description: "A unique identifier for the question (e.g., 'q1')." },
-                            type: { type: Type.STRING, enum: Object.values(QuestionType), description: "The type of question." },
-                            question: { type: Type.STRING, description: "The question text itself. For fill-in-the-blank, use '___' for the blank." },
-                            options: { type: Type.ARRAY, items: { type: Type.STRING }, description: "An array of options for multiple-choice or multi-select. For fill-in-the-blank, this should be an array of possible words." },
-                            answer: { type: Type.STRING, description: "The correct answer. For multi-select, this is a comma-separated string of correct options." },
+                            id: { type: 'string', description: "A unique identifier for the question (e.g., 'q1')." },
+                            type: { type: 'string', enum: questionTypeEnum, description: 'The type of question.' },
+                            question: { type: 'string', description: "The question text itself. For fill-in-the-blank, use '___' for the blank." },
+                            options: { type: 'array', items: { type: 'string' }, description: 'An array of options for multiple-choice or multi-select. For fill-in-the-blank, this should be an array of possible words.' },
+                            answer: {
+                                anyOf: [
+                                    { type: 'string', description: 'The correct answer. For multi-select, this is a comma-separated string of correct options.' },
+                                    { type: 'array', items: { type: 'string' }, description: 'An array of correct answers for multi-select questions.' }
+                                ],
+                            },
                         },
                         required: ['id', 'type', 'question', 'answer'],
-                    }
-                }
+                    },
+                },
             },
             required: ['title', 'questions'],
         },
         summary: {
-            type: Type.STRING,
-            description: "A concise summary of the provided text, capturing the key points."
-        }
+            type: 'string',
+            description: 'A concise summary of the provided text, capturing the key points.',
+        },
     },
     required: ['flashcards', 'quiz', 'summary'],
-};
+} as const;
 
 const getPrompt = (title: string, text: string) => `
 Based on the following text about "${title}", generate a comprehensive set of flashcards, a quiz, and a concise summary.
@@ -68,26 +77,84 @@ const processQuizResponse = (quiz: any): Quiz => {
                 : q
         )
     };
-}
+};
 
 export const generateStudyContent = async (
-    text: string, 
+    text: string,
     title: string,
+    apiKey: string,
 ): Promise<{ flashcards: Flashcard[], quiz: Quiz, summary: string }> => {
     const prompt = getPrompt(title, text);
 
     try {
-        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-        const model = 'gemini-2.5-pro';
-        const response = await ai.models.generateContent({
-            model,
-            contents: prompt,
-            config: {
-                responseMimeType: "application/json",
-                responseSchema: studyContentSchema,
-            }
+        if (!apiKey?.trim()) {
+            throw new Error('Missing OpenRouter API key. Please enter your OpenRouter key before generating content.');
+        }
+
+        const response = await fetch(OPENROUTER_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${apiKey.trim()}`,
+                'HTTP-Referer': window.location.origin,
+                'X-Title': 'Dusk Study Generator',
+            },
+            body: JSON.stringify({
+                model: OPENROUTER_MODEL,
+                messages: [
+                    {
+                        role: 'system',
+                        content: 'You create study materials (flashcards, quizzes, and summaries) in valid JSON matching the provided schema.',
+                    },
+                    {
+                        role: 'user',
+                        content: prompt,
+                    },
+                ],
+                response_format: {
+                    type: 'json_schema',
+                    json_schema: {
+                        name: 'study_content',
+                        schema: studyContentSchema,
+                    },
+                },
+                temperature: 0.7,
+            }),
         });
-        const jsonResponse = JSON.parse(response.text);
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            let errorMessage = 'Failed to generate content. The AI might be busy. Please try again.';
+
+            if (response.status === 401 || response.status === 403) {
+                errorMessage = 'An API key error occurred. Please verify your OpenRouter key.';
+            } else {
+                try {
+                    const errorJson = JSON.parse(errorText);
+                    errorMessage = errorJson?.error?.message || errorJson?.message || errorMessage;
+                } catch {
+                    // Ignore JSON parse errors and fall back to the default message
+                }
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        const data = await response.json();
+        const message = data?.choices?.[0]?.message;
+        const content = normalizeContent(message?.content);
+
+        if (!content) {
+            throw new Error('Failed to generate content. The AI response was empty.');
+        }
+
+        let jsonResponse;
+        try {
+            jsonResponse = typeof content === 'string' ? JSON.parse(content) : content;
+        } catch (parseError) {
+            console.error('Failed to parse AI response:', parseError, content);
+            throw new Error('Invalid response structure from API.');
+        }
 
         if (jsonResponse.flashcards && jsonResponse.quiz && jsonResponse.summary) {
             return {
@@ -96,16 +163,74 @@ export const generateStudyContent = async (
                 summary: jsonResponse.summary,
             };
         } else {
-            throw new Error("Invalid response structure from API.");
+            throw new Error('Invalid response structure from API.');
         }
 
     } catch (e) {
-        console.error("Error generating content:", e);
+        console.error('Error generating content:', e);
         if (e instanceof Error) {
              if (e.message.includes('API key') || e.message.includes('401')) {
-                throw new Error("An API key error occurred. Please try again later.");
+                throw new Error('An API key error occurred. Please verify your OpenRouter key and try again.');
             }
         }
-        throw new Error("Failed to generate content. The AI might be busy. Please try again.");
+        throw new Error('Failed to generate content. The AI might be busy. Please try again.');
     }
 };
+
+function normalizeContent(content: any): string | null {
+    if (!content) {
+        return null;
+    }
+
+    if (typeof content === 'string') {
+        return content.trim();
+    }
+
+    if (Array.isArray(content)) {
+        const joined = content
+            .map((part) => {
+                if (typeof part === 'string') {
+                    return part;
+                }
+                if (part && typeof part === 'object') {
+                    if (part.type === 'json' && part.json) {
+                        return JSON.stringify(part.json);
+                    }
+                    if (part.type === 'json_schema' && part.json) {
+                        return JSON.stringify(part.json);
+                    }
+                    if (typeof part.text === 'string') {
+                        return part.text;
+                    }
+                    if (typeof part.content === 'string') {
+                        return part.content;
+                    }
+                    if (typeof part.data === 'string') {
+                        return part.data;
+                    }
+                }
+                return '';
+            })
+            .join('')
+            .trim();
+
+        return joined || null;
+    }
+
+    if (typeof content === 'object') {
+        if (content.type === 'json' && content.json) {
+            return JSON.stringify(content.json);
+        }
+        if (content.type === 'json_schema' && content.json) {
+            return JSON.stringify(content.json);
+        }
+        if (typeof content.text === 'string') {
+            return content.text.trim();
+        }
+        if (typeof content.content === 'string') {
+            return content.content.trim();
+        }
+    }
+
+    return null;
+}

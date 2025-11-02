@@ -14,9 +14,11 @@ interface SidebarProps {
   setView: (view: ViewMode) => void;
   isCollapsed: boolean;
   toggleCollapse: () => void;
+  apiKey: string;
+  setApiKey: (key: string) => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isCollapsed, toggleCollapse }) => {
+const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isCollapsed, toggleCollapse, apiKey, setApiKey }) => {
   
   const navItems = [
     { view: ViewMode.CREATE, icon: PlusCircleIcon, label: 'Create' },
@@ -36,7 +38,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isCollapsed, to
             <ChevronDoubleLeftIcon className={`w-4 h-4 transition-transform duration-300 ${isCollapsed ? 'rotate-180' : ''}`} />
           </button>
         </div>
-        
+
         <nav className="flex-1 mt-4">
           <ul>
             {navItems.map((item) => (
@@ -57,6 +59,35 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isCollapsed, to
             ))}
           </ul>
         </nav>
+
+        {isCollapsed ? (
+          <div className="p-2 border-t border-primary flex flex-col items-center gap-2">
+            <button
+              onClick={toggleCollapse}
+              title="Expand to enter your OpenRouter API key"
+              className="w-full bg-accent text-white text-xs font-semibold py-2 px-2 rounded-lg hover:bg-accent/80 transition-colors"
+            >
+              Set API Key
+            </button>
+          </div>
+        ) : (
+          <div className="p-4 border-t border-primary space-y-2">
+            <label htmlFor="sidebar-openrouter-key" className="block text-xs font-semibold text-light uppercase tracking-wide">
+              OpenRouter API Key
+            </label>
+            <input
+              id="sidebar-openrouter-key"
+              type="password"
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+              placeholder="sk-or-..."
+              className="w-full p-2 bg-primary border border-secondary rounded-lg text-sm focus:ring-2 focus:ring-accent focus:outline-none"
+            />
+            <p className="text-[10px] text-dark-text leading-snug">
+              Stored locally in your browser. Requests use <span className="font-semibold">openrouter.ai</span> with <span className="font-semibold">google/gemini-2.5-flash-lite</span>.
+            </p>
+          </div>
+        )}
       </aside>
     </>
   );

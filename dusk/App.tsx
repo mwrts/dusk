@@ -17,6 +17,18 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [openRouterApiKey, setOpenRouterApiKey] = useState<string>(() => {
+    if (typeof window === 'undefined') {
+      return '';
+    }
+    return localStorage.getItem('openRouterApiKey') || '';
+  });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('openRouterApiKey', openRouterApiKey);
+    }
+  }, [openRouterApiKey]);
 
   useEffect(() => {
     try {
@@ -109,10 +121,12 @@ const App: React.FC = () => {
     switch (view) {
       case ViewMode.CREATE:
         return (
-          <CreateView 
+          <CreateView
             onDeckGenerated={handleDeckGenerated}
             setIsLoading={setIsLoading}
             setError={setError}
+            apiKey={openRouterApiKey}
+            setApiKey={setOpenRouterApiKey}
           />
         );
       case ViewMode.FLASHCARDS:
@@ -151,17 +165,27 @@ const App: React.FC = () => {
           <div className="text-center p-8">Select a deck's analytics to view from the 'Saved Content' tab.</div>
         );
       default:
-        return <CreateView onDeckGenerated={handleDeckGenerated} setIsLoading={setIsLoading} setError={setError} />;
+        return (
+          <CreateView
+            onDeckGenerated={handleDeckGenerated}
+            setIsLoading={setIsLoading}
+            setError={setError}
+            apiKey={openRouterApiKey}
+            setApiKey={setOpenRouterApiKey}
+          />
+        );
     }
   };
 
   return (
     <div className="flex h-screen bg-primary text-light font-sans">
-      <Sidebar 
-        currentView={view} 
-        setView={setView} 
-        isCollapsed={isSidebarCollapsed} 
+      <Sidebar
+        currentView={view}
+        setView={setView}
+        isCollapsed={isSidebarCollapsed}
         toggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        apiKey={openRouterApiKey}
+        setApiKey={setOpenRouterApiKey}
       />
       <main className={`flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto relative transition-all duration-300 ${isSidebarCollapsed ? 'ml-16' : 'ml-64'}`}>
         {isLoading && (
