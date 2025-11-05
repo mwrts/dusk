@@ -1,4 +1,5 @@
 {
   "name": "dusk",
-  "description": "An application that uses AI to instantly format any given data into flashcards, quizzes, and summaries. Users can study with interactive flashcards and quizzes, save their content, and export flashcards for use in Anki."
+  "description": "an application that uses AI to instantly format any given data into flashcards, quizzes, and summaries. users can study with interactive flashcards and quizzes, save their content, and export flashcards for use in anki.",
+  "requestFramePermissions": []
 }

@@ -1,28 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { ViewMode, Deck, Quiz, Flashcard, QuizAttempt } from './types';
+import { ViewMode, Deck, Quiz, Flashcard, QuizAttempt, Settings } from './types';
 import Sidebar from './components/Sidebar';
 import CreateView from './components/CreateView';
 import FlashcardView from './components/FlashcardView';
 import QuizView from './components/QuizView';
 import SavedView from './components/SavedView';
-import AnalyticsView from './components/AnalyticsView';
 import SummaryView from './components/SummaryView';
+import SettingsModal from './components/SettingsModal';
 import { SparklesIcon } from './components/icons/SparklesIcon';
 
 const App: React.FC = () => {
   const [view, setView] = useState<ViewMode>(ViewMode.CREATE);
   const [activeDeck, setActiveDeck] = useState<Deck | null>(null);
-  const [activeDeckForAnalytics, setActiveDeckForAnalytics] = useState<Deck | null>(null);
   const [savedDecks, setSavedDecks] = useState<Deck[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settings, setSettings] = useState<Settings>({
+    useOpenRouter: false,
+    openRouterApiKey: '',
+  });
 
   useEffect(() => {
     try {
       const storedDecks = localStorage.getItem('studyBuddyDecks');
       if (storedDecks) {
-        // Handle migration for decks that might not have new properties
         const parsedDecks = JSON.parse(storedDecks).map((deck: any) => ({
           ...deck,
           quiz: deck.quiz || { title: `${deck.title} Quiz`, questions: [] },
@@ -31,19 +34,26 @@ const App: React.FC = () => {
         }));
         setSavedDecks(parsedDecks);
       }
+      
+      const storedSettings = localStorage.getItem('duskSettings');
+      if (storedSettings) {
+        setSettings(JSON.parse(storedSettings));
+      }
     } catch (e) {
       console.error("Failed to load data from localStorage", e);
       setError("Could not load saved data.");
     }
   }, []);
 
+  const handleSaveSettings = (newSettings: Settings) => {
+    setSettings(newSettings);
+    localStorage.setItem('duskSettings', JSON.stringify(newSettings));
+  };
+
   const handleDeckGenerated = (newDeck: Deck) => {
-    // Auto-save the new deck
     const updatedDecks = [...savedDecks, newDeck];
     setSavedDecks(updatedDecks);
     localStorage.setItem('studyBuddyDecks', JSON.stringify(updatedDecks));
-    
-    // Set as active and navigate
     setActiveDeck(newDeck);
     setView(ViewMode.FLASHCARDS);
   };
@@ -83,33 +93,23 @@ const App: React.FC = () => {
   }
   
   const handleQuizComplete = (deckId: string, attempt: QuizAttempt) => {
-    let completedDeck: Deck | undefined;
     const updatedDecks = savedDecks.map(deck => {
         if (deck.id === deckId) {
             const newAttempts = [...(deck.quizAttempts || []), attempt];
-            completedDeck = { ...deck, quizAttempts: newAttempts };
-            return completedDeck;
+            return { ...deck, quizAttempts: newAttempts };
         }
         return deck;
     });
     setSavedDecks(updatedDecks);
     localStorage.setItem('studyBuddyDecks', JSON.stringify(updatedDecks));
-    
-    if (completedDeck) {
-        handleViewAnalytics(completedDeck);
-    }
   };
-
-  const handleViewAnalytics = (deck: Deck) => {
-    setActiveDeckForAnalytics(deck);
-    setView(ViewMode.ANALYTICS);
-  }
 
   const renderView = () => {
     switch (view) {
       case ViewMode.CREATE:
         return (
           <CreateView 
+            settings={settings}
             onDeckGenerated={handleDeckGenerated}
             setIsLoading={setIsLoading}
             setError={setError}
@@ -129,8 +129,7 @@ const App: React.FC = () => {
       case ViewMode.QUIZ:
         return activeDeck ? (
           <QuizView 
-            quiz={activeDeck.quiz} 
-            deckId={activeDeck.id} 
+            deck={activeDeck}
             onQuizComplete={handleQuizComplete} 
           />
         ) : (
@@ -143,15 +142,9 @@ const App: React.FC = () => {
           <div className="text-center p-8">Select a summary to view from the 'Saved Content' tab.</div>
         );
       case ViewMode.SAVED:
-        return <SavedView savedDecks={savedDecks} onLoadDeck={handleLoadDeck} onLoadQuiz={handleLoadQuiz} onDeleteDeck={handleDeleteDeck} onViewAnalytics={handleViewAnalytics} onLoadSummary={handleLoadSummary} />;
-      case ViewMode.ANALYTICS:
-        return activeDeckForAnalytics ? (
-          <AnalyticsView deck={activeDeckForAnalytics} />
-        ) : (
-          <div className="text-center p-8">Select a deck's analytics to view from the 'Saved Content' tab.</div>
-        );
+        return <SavedView savedDecks={savedDecks} onLoadDeck={handleLoadDeck} onLoadQuiz={handleLoadQuiz} onDeleteDeck={handleDeleteDeck} onLoadSummary={handleLoadSummary} />;
       default:
-        return <CreateView onDeckGenerated={handleDeckGenerated} setIsLoading={setIsLoading} setError={setError} />;
+        return <CreateView settings={settings} onDeckGenerated={handleDeckGenerated} setIsLoading={setIsLoading} setError={setError} />;
     }
   };
 
@@ -162,6 +155,7 @@ const App: React.FC = () => {
         setView={setView} 
         isCollapsed={isSidebarCollapsed} 
         toggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
       />
       <main className={`flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto relative transition-all duration-300 ${isSidebarCollapsed ? 'ml-16' : 'ml-64'}`}>
         {isLoading && (
@@ -176,6 +170,12 @@ const App: React.FC = () => {
                 <button onClick={() => setError(null)} className="absolute top-1 right-2 text-lg">&times;</button>
             </div>
         )}
+        <SettingsModal 
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            settings={settings}
+            onSave={handleSaveSettings}
+        />
         {renderView()}
       </main>
     </div>

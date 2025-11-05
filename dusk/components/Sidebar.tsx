@@ -5,7 +5,6 @@ import { PlusCircleIcon } from './icons/PlusCircleIcon';
 import { BookOpenIcon } from './icons/BookOpenIcon';
 import { ClipboardCheckIcon } from './icons/ClipboardCheckIcon';
 import { SaveIcon } from './icons/SaveIcon';
-import { ChartBarIcon } from './icons/ChartBarIcon';
 import { ChevronDoubleLeftIcon } from './icons/ChevronDoubleLeftIcon';
 import { DocumentTextIcon } from './icons/DocumentTextIcon';
 
@@ -14,9 +13,10 @@ interface SidebarProps {
   setView: (view: ViewMode) => void;
   isCollapsed: boolean;
   toggleCollapse: () => void;
+  onOpenSettings: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isCollapsed, toggleCollapse }) => {
+const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isCollapsed, toggleCollapse, onOpenSettings }) => {
   
   const navItems = [
     { view: ViewMode.CREATE, icon: PlusCircleIcon, label: 'Create' },
@@ -24,7 +24,6 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isCollapsed, to
     { view: ViewMode.QUIZ, icon: ClipboardCheckIcon, label: 'Quiz' },
     { view: ViewMode.SUMMARY, icon: DocumentTextIcon, label: 'Summary' },
     { view: ViewMode.SAVED, icon: SaveIcon, label: 'Saved Content' },
-    { view: ViewMode.ANALYTICS, icon: ChartBarIcon, label: 'Analytics' },
   ];
 
   return (
@@ -57,6 +56,15 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isCollapsed, to
             ))}
           </ul>
         </nav>
+        <div className="mt-auto border-t border-primary p-2">
+            <button
+              onClick={onOpenSettings}
+              title="Settings"
+              className={`w-full p-3 rounded-lg text-dark-text hover:bg-primary hover:text-white transition-colors text-left ${isCollapsed ? 'text-center' : ''}`}
+            >
+              <span className={`font-semibold ${isCollapsed ? 'hidden' : 'inline'}`}>Settings</span>
+            </button>
+        </div>
       </aside>
     </>
   );

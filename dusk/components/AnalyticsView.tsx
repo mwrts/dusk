@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Deck, QuestionType } from '../types';
 
@@ -63,10 +62,10 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ deck }) => {
   const avgScore = deck.quizAttempts.reduce((sum, attempt) => sum + attempt.score, 0) / totalAttempts;
   const avgTime = deck.quizAttempts.reduce((sum, attempt) => sum + attempt.timeTaken, 0) / totalAttempts;
   
+  // Fix: Removed `QuestionType.FILL_IN_BLANK` as it does not exist in the `QuestionType` enum.
   const questionTypeMetrics: Record<QuestionType, { correct: number; total: number }> = {
     [QuestionType.MULTIPLE_CHOICE]: { correct: 0, total: 0 },
     [QuestionType.TRUE_FALSE]: { correct: 0, total: 0 },
-    [QuestionType.FILL_IN_BLANK]: { correct: 0, total: 0 },
     [QuestionType.MULTI_SELECT]: { correct: 0, total: 0 },
   };
 

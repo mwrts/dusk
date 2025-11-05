@@ -3,7 +3,6 @@ export enum ViewMode {
   FLASHCARDS = 'flashcards',
   QUIZ = 'quiz',
   SAVED = 'saved',
-  ANALYTICS = 'analytics',
   SUMMARY = 'summary',
 }
 
@@ -21,7 +20,6 @@ export interface Flashcard {
 export enum QuestionType {
   MULTIPLE_CHOICE = 'multiple-choice',
   TRUE_FALSE = 'true-false',
-  FILL_IN_BLANK = 'fill-in-blank',
   MULTI_SELECT = 'multi-select', // Cumulative questions
 }
 
@@ -31,7 +29,7 @@ export interface Question {
   question: string;
   options?: string[]; // For multiple choice, fill-in-blank distractors
   answer: string | string[]; // string for most, string[] for multi-select
-  explanation?: string; // Optional feedback
+  explanation: string; // Optional feedback
 }
 
 export interface Quiz {
@@ -59,7 +57,6 @@ export interface Deck {
   quizAttempts: QuizAttempt[];
 }
 
-// Fix: Add Settings interface for use in SettingsModal.tsx
 export interface Settings {
   useOpenRouter: boolean;
   openRouterApiKey: string;

@@ -1,16 +1,17 @@
 
 import React, { useState } from 'react';
 import { generateStudyContent } from '../services/geminiService';
-import { Deck, Flashcard, Quiz } from '../types';
+import { Deck, Flashcard, Quiz, Settings } from '../types';
 import { SparklesIcon } from './icons/SparklesIcon';
 
 interface CreateViewProps {
   onDeckGenerated: (deck: Deck) => void;
   setIsLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
+  settings: Settings;
 }
 
-const CreateView: React.FC<CreateViewProps> = ({ onDeckGenerated, setIsLoading, setError }) => {
+const CreateView: React.FC<CreateViewProps> = ({ onDeckGenerated, setIsLoading, setError, settings }) => {
   const [sourceText, setSourceText] = useState('');
   const [title, setTitle] = useState('');
 
@@ -22,7 +23,7 @@ const CreateView: React.FC<CreateViewProps> = ({ onDeckGenerated, setIsLoading, 
     setIsLoading(true);
     setError(null);
     try {
-      const result = await generateStudyContent(sourceText, title);
+      const result = await generateStudyContent(sourceText, title, settings);
       if (result.flashcards && result.quiz && result.summary) {
         const flashcardsWithSrs: Flashcard[] = result.flashcards.map(fc => ({
           ...fc,

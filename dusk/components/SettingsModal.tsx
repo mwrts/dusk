@@ -65,7 +65,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, settings
                             className="w-full p-2 bg-primary border border-secondary rounded-md focus:ring-2 focus:ring-accent focus:outline-none"
                         />
                     </div>
-                    <div className="text-xs text-dark-text space-y-1">
+                    <div className="text-xs text-dark-text space-y-1 bg-primary/50 p-2 rounded-md">
                         <p><strong>Proxy URL:</strong> {OPENROUTER_URL}</p>
                         <p><strong>Model Name:</strong> {OPENROUTER_MODEL}</p>
                     </div>
@@ -80,13 +80,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, settings
         <div className="mt-6 flex justify-end gap-3">
           <button 
             onClick={onClose}
-            className="px-4 py-2 bg-primary text-light font-semibold rounded-md hover:bg-gray-800 transition-colors"
+            className="px-4 py-2 bg-primary text-light font-semibold rounded-md hover:bg-primary/80 transition-colors"
           >
             Cancel
           </button>
           <button 
             onClick={handleSave}
-            className="px-4 py-2 bg-accent text-white font-semibold rounded-md hover:bg-sky-400 transition-colors"
+            className="px-4 py-2 bg-accent text-white font-semibold rounded-md hover:bg-accent/80 transition-colors"
           >
             Save
           </button>

@@ -3,7 +3,6 @@ import React from 'react';
 import { Deck } from '../types';
 import { BookOpenIcon } from './icons/BookOpenIcon';
 import { ClipboardCheckIcon } from './icons/ClipboardCheckIcon';
-import { ChartBarIcon } from './icons/ChartBarIcon';
 import { DocumentTextIcon } from './icons/DocumentTextIcon';
 
 interface SavedViewProps {
@@ -11,11 +10,10 @@ interface SavedViewProps {
   onLoadDeck: (deck: Deck) => void;
   onLoadQuiz: (deck: Deck) => void;
   onDeleteDeck: (deckId: string) => void;
-  onViewAnalytics: (deck: Deck) => void;
   onLoadSummary: (deck: Deck) => void;
 }
 
-const SavedView: React.FC<SavedViewProps> = ({ savedDecks, onLoadDeck, onLoadQuiz, onDeleteDeck, onViewAnalytics, onLoadSummary }) => {
+const SavedView: React.FC<SavedViewProps> = ({ savedDecks, onLoadDeck, onLoadQuiz, onDeleteDeck, onLoadSummary }) => {
   return (
     <div className="animate-fadeIn p-4">
       <h2 className="text-3xl font-bold text-light mb-6">Saved Content</h2>
@@ -59,15 +57,6 @@ const SavedView: React.FC<SavedViewProps> = ({ savedDecks, onLoadDeck, onLoadQui
                     <ClipboardCheckIcon className="w-5 h-5 mr-2" />
                     Take Quiz
                   </button>
-                  {deck.quizAttempts && deck.quizAttempts.length > 0 && (
-                     <button
-                        onClick={() => onViewAnalytics(deck)}
-                        className="w-full flex items-center justify-center px-4 py-2 bg-primary text-light font-semibold rounded-md hover:bg-primary/80 transition-colors"
-                      >
-                       <ChartBarIcon className="w-5 h-5 mr-2" />
-                       View Analytics
-                      </button>
-                  )}
               </div>
                <div className="mt-4 border-t border-primary pt-2 text-right">
                   <button onClick={() => onDeleteDeck(deck.id)} className="text-sm text-red-400 hover:text-red-300">
